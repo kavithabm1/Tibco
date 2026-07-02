@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FLOW VERSION="3.0" CLEANUP="true">
+  <COMMENT>DetermineLoyalty - Determines loyalty tier and points for a customer based on order amounts</COMMENT>
+<SEQUENCE EXIT-ON="FAILURE">
+  <COMMENT>outer</COMMENT>
+<SEQUENCE EXIT-ON="FAILURE" FORM="TRY">
+  <COMMENT>main logic</COMMENT>
+
+  <!-- Step 1: Calculate SUM of OrderAmounts into pipeline variable -->
+  <MAP MODE="STANDALONE">
+    <COMMENT>Calculate SUM of Start.root.CustOrders.Orders.Order.OrderAmount into totalOrderAmount for use in tier and points logic</COMMENT>
+  <MAPCOPY FROM="/CustOrders/Orders/Order/OrderAmount;1;0" TO="/totalOrderAmount;1;0">
+  </MAPCOPY>
+  </MAP>
+
+  <!-- Step 2: Map Id and Name directly -->
+  <MAP MODE="STANDALONE">
+    <COMMENT>Map Customer Id and Name to result</COMMENT>
+  <MAPCOPY FROM="/Customer/Id;1;0" TO="/CustomerServiceResult/Result/Id;1;0">
+  </MAPCOPY>
+  <MAPCOPY FROM="/Customer/Name;1;0" TO="/CustomerServiceResult/Result/Name;1;0">
+  </MAPCOPY>
+  </MAP>
+
+  <!-- Step 3: Determine LoyaltyTier based on totalOrderAmount -->
+  <BRANCH NAME="DetermineLoyaltyTier" LABELEXPRESSIONS="true">
+    <COMMENT>Determine LoyaltyTier: GOLD if totalOrderAmount > 10000, SILVER if > 5000, BRONZE if > 2000, else DEFAULT</COMMENT>
+  <SEQUENCE NAME="((%/totalOrderAmount% &gt; 10000))" EXIT-ON="FAILURE">
+    <COMMENT>IF totalOrderAmount > 10000 THEN GOLD</COMMENT>
+  <MAP MODE="STANDALONE">
+    <COMMENT>Set LoyaltyTier to GOLD</COMMENT>
+  <MAPCOPY FROM="/GOLD;1;0" TO="/CustomerServiceResult/Result/LoyaltyTier;1;0">
+  </MAPCOPY>
+  </MAP>
+  </SEQUENCE>
+  <SEQUENCE NAME="((%/totalOrderAmount% &gt; 5000))" EXIT-ON="FAILURE">
+    <COMMENT>ELSE IF totalOrderAmount > 5000 THEN SILVER</COMMENT>
+  <MAP MODE="STANDALONE">
+    <COMMENT>Set LoyaltyTier to SILVER</COMMENT>
+  <MAPCOPY FROM="/SILVER;1;0" TO="/CustomerServiceResult/Result/LoyaltyTier;1;0">
+  </MAPCOPY>
+  </MAP>
+  </SEQUENCE>
+  <SEQUENCE NAME="((%/totalOrderAmount% &gt; 2000))" EXIT-ON="FAILURE">
+    <COMMENT>ELSE IF totalOrderAmount > 2000 THEN BRONZE</COMMENT>
+  <MAP MODE="STANDALONE">
+    <COMMENT>Set LoyaltyTier to BRONZE</COMMENT>
+  <MAPCOPY FROM="/BRONZE;1;0" TO="/CustomerServiceResult/Result/LoyaltyTier;1;0">
+  </MAPCOPY>
+  </MAP>
+  </SEQUENCE>
+  <SEQUENCE NAME="$default" EXIT-ON="FAILURE">
+    <COMMENT>ELSE DEFAULT</COMMENT>
+  <MAP MODE="STANDALONE">
+    <COMMENT>Set LoyaltyTier to DEFAULT</COMMENT>
+  <MAPCOPY FROM="/DEFAULT;1;0" TO="/CustomerServiceResult/Result/LoyaltyTier;1;0">
+  </MAPCOPY>
+  </MAP>
+  </SEQUENCE>
+  </BRANCH>
+
+  <!-- Step 4: Calculate Points = totalOrderAmount / 10 and set PointsRedeemed = 5 -->
+  <MAP MODE="STANDALONE">
+    <COMMENT>Set Points = totalOrderAmount / 10 (formula: SUM(OrderAmount) / 10) and PointsRedeemed = 5</COMMENT>
+  <MAPCOPY FROM="/totalOrderAmount;1;0" TO="/CustomerServiceResult/Result/Points;1;0">
+  </MAPCOPY>
+  <MAPCOPY FROM="/5;1;0" TO="/CustomerServiceResult/Result/PointsRedeemed;1;0">
+  </MAPCOPY>
+  </MAP>
+
+  <!-- Step 5: Map output CustomerServiceResult to return -->
+  <MAP MODE="STANDALONE">
+    <COMMENT>Copy CustomerServiceResult to output</COMMENT>
+  <MAPCOPY FROM="/CustomerServiceResult;2;0" TO="/CustomerServiceResult;2;0">
+  </MAPCOPY>
+  </MAP>
+
+</SEQUENCE>
+<SEQUENCE EXIT-ON="FAILURE" FORM="CATCH">
+  <COMMENT>error handling</COMMENT>
+<INVOKE NAME="GetLastError" SERVICE="pub.wmic.flow:getLastError">
+  <COMMENT>Capture error</COMMENT>
+  <!-- nodes -->
+</INVOKE>
+<INVOKE NAME="LogError" SERVICE="pub.wmic.flow:logCustomMessage">
+  <COMMENT>Log error</COMMENT>
+  <!-- nodes -->
+</INVOKE>
+</SEQUENCE>
+</SEQUENCE>
+</FLOW>

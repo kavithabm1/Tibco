@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FLOW VERSION="3.0" CLEANUP="true">
+  <COMMENT>GetCustomer_Details - Sub-service that retrieves customer details via JMS Queue Request/Reply</COMMENT>
+<SEQUENCE EXIT-ON="FAILURE">
+  <COMMENT>outer</COMMENT>
+<SEQUENCE EXIT-ON="FAILURE" FORM="TRY">
+  <COMMENT>main logic</COMMENT>
+<INVOKE NAME="JMSQueueRequestor" SERVICE="pub.jms:sendAndWait">
+  <COMMENT>Send request to JMS queue customer.details and wait for reply</COMMENT>
+  <!-- nodes -->
+<MAP MODE="INPUT">
+<MAPTARGET></MAPTARGET>
+<MAPSOURCE></MAPSOURCE>
+<!-- nodes -->
+<MAPCOPY FROM="/destination;1;0" TO="/destination;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/JMSDeliveryMode;1;0" TO="/JMSDeliveryMode;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/JMSExpiration;1;0" TO="/JMSExpiration;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/JMSPriority;1;0" TO="/JMSPriority;1;0">
+</MAPCOPY>
+</MAP>
+</INVOKE>
+<MAP MODE="STANDALONE">
+  <COMMENT>Set JMS connection and queue parameters: destination=customer.details, deliveryMode=PERSISTENT, expiration=0, priority=4, transacted=false, acknowledgeMode=1, maxSessions=1, connectionRef=/Resources/JMS.sharedjmscon, permittedMessageType=XML Text</COMMENT>
+<MAPCOPY FROM="/destination;1;0" TO="/destination;1;0">
+</MAPCOPY>
+</MAP>
+<LOOP IN-ARRAY="/JMSQueueRequestorOutput/Body/Customer">
+  <COMMENT>For each Customer item in JMS reply body, map fields to output Customer document</COMMENT>
+  <!-- nodes -->
+<MAP MODE="STANDALONE">
+  <COMMENT>Map Customer.Id from input Start.Customer.Id</COMMENT>
+<MAPCOPY FROM="/Customer/Id;1;0" TO="/Customer/Id;1;0">
+</MAPCOPY>
+</MAP>
+<MAP MODE="STANDALONE">
+  <COMMENT>Map Customer.Name from JMS reply Name field</COMMENT>
+<MAPCOPY FROM="/Name;1;0" TO="/Customer/Name;1;0">
+</MAPCOPY>
+</MAP>
+<MAP MODE="STANDALONE">
+  <COMMENT>Map Customer.Tier from JMS reply Tier field</COMMENT>
+<MAPCOPY FROM="/Tier;1;0" TO="/Customer/Tier;1;0">
+</MAPCOPY>
+</MAP>
+<MAP MODE="STANDALONE">
+  <COMMENT>Map Customer.Email from JMS reply Email field</COMMENT>
+<MAPCOPY FROM="/Email;1;0" TO="/Customer/Email;1;0">
+</MAPCOPY>
+</MAP>
+<MAP MODE="STANDALONE">
+  <COMMENT>Map Customer.Phone from JMS reply Phone field</COMMENT>
+<MAPCOPY FROM="/Phone;1;0" TO="/Customer/Phone;1;0">
+</MAPCOPY>
+</MAP>
+<MAP MODE="STANDALONE">
+  <COMMENT>Map Customer.Address1 from JMS reply Address1 field</COMMENT>
+<MAPCOPY FROM="/Address1;1;0" TO="/Customer/Address1;1;0">
+</MAPCOPY>
+</MAP>
+<BRANCH NAME="IF_Address2" LABELEXPRESSIONS="true">
+  <COMMENT>Conditionally map Address2 if present</COMMENT>
+  <!-- nodes -->
+<SEQUENCE NAME="((%/Address2% != &#39;&#39; &amp;&amp; %/Address2% != null))" EXIT-ON="FAILURE">
+  <COMMENT>IF Address2 exists, map it</COMMENT>
+  <!-- nodes -->
+<MAP MODE="STANDALONE">
+  <COMMENT>Map Customer.Address2 from JMS reply Address2 field</COMMENT>
+<MAPCOPY FROM="/Address2;1;0" TO="/Customer/Address2;1;0">
+</MAPCOPY>
+</MAP>
+</SEQUENCE>
+<SEQUENCE NAME="$default" EXIT-ON="FAILURE">
+  <COMMENT>Address2 not present, skip</COMMENT>
+  <!-- nodes -->
+</SEQUENCE>
+</BRANCH>
+<BRANCH NAME="IF_Address3" LABELEXPRESSIONS="true">
+  <COMMENT>Conditionally map Address3 if present</COMMENT>
+  <!-- nodes -->
+<SEQUENCE NAME="((%/Address3% != &#39;&#39; &amp;&amp; %/Address3% != null))" EXIT-ON="FAILURE">
+  <COMMENT>IF Address3 exists, map it</COMMENT>
+  <!-- nodes -->
+<MAP MODE="STANDALONE">
+  <COMMENT>Map Customer.Address3 from JMS reply Address3 field</COMMENT>
+<MAPCOPY FROM="/Address3;1;0" TO="/Customer/Address3;1;0">
+</MAPCOPY>
+</MAP>
+</SEQUENCE>
+<SEQUENCE NAME="$default" EXIT-ON="FAILURE">
+  <COMMENT>Address3 not present, skip</COMMENT>
+  <!-- nodes -->
+</SEQUENCE>
+</BRANCH>
+<MAP MODE="STANDALONE">
+  <COMMENT>Map Customer.State from JMS reply State field</COMMENT>
+<MAPCOPY FROM="/State;1;0" TO="/Customer/State;1;0">
+</MAPCOPY>
+</MAP>
+<MAP MODE="STANDALONE">
+  <COMMENT>Map Customer.Country from JMS reply Country field</COMMENT>
+<MAPCOPY FROM="/Country;1;0" TO="/Customer/Country;1;0">
+</MAPCOPY>
+</MAP>
+<MAP MODE="STANDALONE">
+  <COMMENT>Map Customer.Pincode from JMS reply Pincode field</COMMENT>
+<MAPCOPY FROM="/Pincode;1;0" TO="/Customer/Pincode;1;0">
+</MAPCOPY>
+</MAP>
+</LOOP>
+</SEQUENCE>
+<SEQUENCE EXIT-ON="FAILURE" FORM="CATCH">
+  <COMMENT>error handling</COMMENT>
+  <!-- nodes -->
+<INVOKE NAME="GetLastError" SERVICE="pub.wmic.flow:getLastError">
+  <COMMENT>Capture error</COMMENT>
+  <!-- nodes -->
+</INVOKE>
+<INVOKE NAME="LogError" SERVICE="pub.wmic.flow:logCustomMessage">
+  <COMMENT>Log error</COMMENT>
+  <!-- nodes -->
+</INVOKE>
+</SEQUENCE>
+</SEQUENCE>
+</FLOW>

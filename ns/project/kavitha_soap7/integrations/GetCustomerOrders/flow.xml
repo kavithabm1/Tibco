@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FLOW VERSION="3.0" CLEANUP="true">
+  <COMMENT>GetCustomerOrders - Retrieves customer orders via HTTP GET and parses the XML response</COMMENT>
+<SEQUENCE EXIT-ON="FAILURE">
+  <COMMENT>outer</COMMENT>
+<SEQUENCE EXIT-ON="FAILURE" FORM="TRY">
+  <COMMENT>main logic</COMMENT>
+<INVOKE NAME="GetCustomerOrders" SERVICE="pub.wmic.http:get">
+  <COMMENT>HTTP GET request to retrieve customer orders from acmelocal.com</COMMENT>
+  <!-- nodes -->
+<MAP MODE="INPUT">
+<MAPTARGET>
+</MAPTARGET>
+<MAPSOURCE>
+</MAPSOURCE>
+<!-- nodes -->
+<MAPCOPY FROM="/CustomerValidation/Customer/Id;1;0" TO="/parameters/Id;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/CustomerValidation/Customer/Name;1;0" TO="/parameters/Email;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/CustomerValidation/Customer/Tier;1;0" TO="/parameters/Tier;1;0">
+</MAPCOPY>
+</MAP>
+</INVOKE>
+<INVOKE NAME="ParseResponse" SERVICE="pub.wmic.xml:xmlStringToXMLNode">
+  <COMMENT>Parse XML response from GetCustomerOrders HTTP response body</COMMENT>
+  <!-- nodes -->
+<MAP MODE="INPUT">
+<MAPTARGET>
+</MAPTARGET>
+<MAPSOURCE>
+</MAPSOURCE>
+<!-- nodes -->
+<MAPCOPY FROM="/RequestActivityOutput/asciiContent;1;0" TO="/xmlString;1;0">
+</MAPCOPY>
+</MAP>
+</INVOKE>
+<MAP MODE="STANDALONE">
+  <COMMENT>Map parsed CustOrders to service output</COMMENT>
+<MAPCOPY FROM="/CustOrders;2;0" TO="/output;2;0">
+</MAPCOPY>
+</MAP>
+</SEQUENCE>
+<SEQUENCE EXIT-ON="FAILURE" FORM="CATCH">
+  <COMMENT>error handling</COMMENT>
+<INVOKE NAME="GetLastError" SERVICE="pub.wmic.flow:getLastError">
+  <COMMENT>Capture error</COMMENT>
+  <!-- nodes -->
+</INVOKE>
+<INVOKE NAME="LogError" SERVICE="pub.wmic.flow:logCustomMessage">
+  <COMMENT>Log error</COMMENT>
+  <!-- nodes -->
+</INVOKE>
+</SEQUENCE>
+</SEQUENCE>
+</FLOW>

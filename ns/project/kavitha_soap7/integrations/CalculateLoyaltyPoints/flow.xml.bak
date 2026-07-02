@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FLOW VERSION="3.0" CLEANUP="true">
+  <COMMENT>CalculateLoyaltyPoints - Main service with SOAP trigger. Retrieves customer details, processes customers, and sends SOAP reply.</COMMENT>
+<SEQUENCE EXIT-ON="FAILURE">
+  <COMMENT>outer</COMMENT>
+<SEQUENCE EXIT-ON="FAILURE" FORM="TRY">
+  <COMMENT>main logic</COMMENT>
+<INVOKE NAME="Get_Details" SERVICE="fld_c514f61c34b74bc08eeacfcf5559e9eb_exported.projects.fl3da36c64d6674dce998e2f66100cf4a6.integrations:GetCustomer_Details">
+  <COMMENT>Call GetCustomer_Details sub-service. Map each Customer field from SOAPEventSource input.</COMMENT>
+  <!-- nodes -->
+<MAP MODE="INPUT">
+<MAPTARGET></MAPTARGET>
+<MAPSOURCE></MAPSOURCE>
+<!-- nodes -->
+<MAPCOPY FROM="/SOAPEventSource/inputMessage/CustomerServiceInput/Customer/Id;1;0" TO="/Customer/Id;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/SOAPEventSource/inputMessage/CustomerServiceInput/Customer/Name;1;0" TO="/Customer/Name;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/SOAPEventSource/inputMessage/CustomerServiceInput/Customer/Tier;1;0" TO="/Customer/Tier;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/SOAPEventSource/inputMessage/CustomerServiceInput/Customer/Email;1;0" TO="/Customer/Email;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/SOAPEventSource/inputMessage/CustomerServiceInput/Customer/Phone;1;0" TO="/Customer/Phone;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/SOAPEventSource/inputMessage/CustomerServiceInput/Customer/Address1;1;0" TO="/Customer/Address1;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/SOAPEventSource/inputMessage/CustomerServiceInput/Customer/Address2;1;0" TO="/Customer/Address2;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/SOAPEventSource/inputMessage/CustomerServiceInput/Customer/Address3;1;0" TO="/Customer/Address3;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/SOAPEventSource/inputMessage/CustomerServiceInput/Customer/State;1;0" TO="/Customer/State;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/SOAPEventSource/inputMessage/CustomerServiceInput/Customer/Country;1;0" TO="/Customer/Country;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/SOAPEventSource/inputMessage/CustomerServiceInput/Customer/Pincode;1;0" TO="/Customer/Pincode;1;0">
+</MAPCOPY>
+</MAP>
+</INVOKE>
+<INVOKE NAME="ProcessCustomers" SERVICE="fld_c514f61c34b74bc08eeacfcf5559e9eb_exported.projects.fl3da36c64d6674dce998e2f66100cf4a6.integrations:ProcessCustomers">
+  <COMMENT>Call ProcessCustomers sub-service. Pass Customer list from Get_Details output.</COMMENT>
+  <!-- nodes -->
+<MAP MODE="INPUT">
+<MAPTARGET></MAPTARGET>
+<MAPSOURCE></MAPSOURCE>
+<!-- nodes -->
+<MAPCOPY FROM="/Get_Details/Customer;2;0" TO="/Customers;2;0">
+</MAPCOPY>
+</MAP>
+</INVOKE>
+<INVOKE NAME="SOAPSendReply" SERVICE="pub.wmic.flow:setHTTPResponse">
+  <COMMENT>Send SOAP reply. Map CustomerServiceResult from ProcessCustomers output to outputMessage.</COMMENT>
+  <!-- nodes -->
+<MAP MODE="INPUT">
+<MAPTARGET></MAPTARGET>
+<MAPSOURCE></MAPSOURCE>
+<!-- nodes -->
+<MAPCOPY FROM="/ProcessCustomers/CustomerServiceResult;2;0" TO="/outputMessage;2;0">
+</MAPCOPY>
+</MAP>
+</INVOKE>
+</SEQUENCE>
+<SEQUENCE EXIT-ON="FAILURE" FORM="CATCH">
+  <COMMENT>error handling</COMMENT>
+<INVOKE NAME="GetLastError" SERVICE="pub.wmic.flow:getLastError">
+  <COMMENT>Capture error</COMMENT>
+  <!-- nodes -->
+</INVOKE>
+<INVOKE NAME="LogError" SERVICE="pub.wmic.flow:logCustomMessage">
+  <COMMENT>Log error</COMMENT>
+  <!-- nodes -->
+</INVOKE>
+</SEQUENCE>
+</SEQUENCE>
+</FLOW>

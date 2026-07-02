@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FLOW VERSION="3.0" CLEANUP="true">
+  <COMMENT>ProcessCustomers - Sub-service that retrieves customer orders and determines loyalty for each customer</COMMENT>
+<SEQUENCE EXIT-ON="FAILURE">
+  <COMMENT>outer</COMMENT>
+<SEQUENCE EXIT-ON="FAILURE" FORM="TRY">
+  <COMMENT>main logic</COMMENT>
+<INVOKE NAME="GetCustomerOrders" SERVICE="fld_c514f61c34b74bc08eeacfcf5559e9eb_exported.projects.fl3da36c64d6674dce998e2f66100cf4a6.integrations:GetCustomerOrders">
+  <COMMENT>Call GetCustomerOrders sub-service with customer validation data</COMMENT>
+  <!-- nodes -->
+<MAP MODE="INPUT">
+<MAPTARGET></MAPTARGET>
+<MAPSOURCE></MAPSOURCE>
+<!-- nodes -->
+<MAPCOPY FROM="/Customers/Customer;2;0" TO="/CustomerValidation;2;0">
+</MAPCOPY>
+</MAP>
+</INVOKE>
+<LOOP IN-ARRAY="/Customers/Customer">
+  <COMMENT>FOR EACH item IN Start.Customers.Customer[1] - map customer fields and call DetermineLoyalty</COMMENT>
+  <!-- nodes -->
+<INVOKE NAME="DetermineLoyalty" SERVICE="fld_c514f61c34b74bc08eeacfcf5559e9eb_exported.projects.fl3da36c64d6674dce998e2f66100cf4a6.integrations:DetermineLoyalty">
+  <COMMENT>Call DetermineLoyalty sub-service with mapped customer fields and customer orders</COMMENT>
+  <!-- nodes -->
+<MAP MODE="INPUT">
+<MAPTARGET></MAPTARGET>
+<MAPSOURCE></MAPSOURCE>
+<!-- nodes -->
+<MAPCOPY FROM="/Id;1;0" TO="/root/Customer/Id;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/Name;1;0" TO="/root/Customer/Name;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/Tier;1;0" TO="/root/Customer/Tier;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/Email;1;0" TO="/root/Customer/Email;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/Phone;1;0" TO="/root/Customer/Phone;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/Address1;1;0" TO="/root/Customer/Address1;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/State;1;0" TO="/root/Customer/State;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/Country;1;0" TO="/root/Customer/Country;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/Pincode;1;0" TO="/root/Customer/Pincode;1;0">
+</MAPCOPY>
+<MAPCOPY FROM="/CustOrders;2;0" TO="/root;2;0">
+</MAPCOPY>
+</MAP>
+</INVOKE>
+<BRANCH NAME="IF" LABELEXPRESSIONS="true">
+  <COMMENT>Conditionally map Address2 and Address3 if present</COMMENT>
+  <!-- nodes -->
+<SEQUENCE NAME="((%/Address2% != &#39;&#39; &amp;&amp; %/Address2% != null))" EXIT-ON="FAILURE">
+  <COMMENT>IF Address2 is present</COMMENT>
+  <!-- nodes -->
+<MAP MODE="STANDALONE">
+  <COMMENT>Copy Address2 to root Customer</COMMENT>
+<MAPCOPY FROM="/Address2;1;0" TO="/root/Customer/Address2;1;0">
+</MAPCOPY>
+</MAP>
+</SEQUENCE>
+<SEQUENCE NAME="$default" EXIT-ON="FAILURE">
+  <COMMENT>Address2 not present - skip</COMMENT>
+  <!-- nodes -->
+</SEQUENCE>
+</BRANCH>
+<BRANCH NAME="IF" LABELEXPRESSIONS="true">
+  <COMMENT>Conditionally map Address3 if present</COMMENT>
+  <!-- nodes -->
+<SEQUENCE NAME="((%/Address3% != &#39;&#39; &amp;&amp; %/Address3% != null))" EXIT-ON="FAILURE">
+  <COMMENT>IF Address3 is present</COMMENT>
+  <!-- nodes -->
+<MAP MODE="STANDALONE">
+  <COMMENT>Copy Address3 to root Customer</COMMENT>
+<MAPCOPY FROM="/Address3;1;0" TO="/root/Customer/Address3;1;0">
+</MAPCOPY>
+</MAP>
+</SEQUENCE>
+<SEQUENCE NAME="$default" EXIT-ON="FAILURE">
+  <COMMENT>Address3 not present - skip</COMMENT>
+  <!-- nodes -->
+</SEQUENCE>
+</BRANCH>
+</LOOP>
+<MAP MODE="STANDALONE">
+  <COMMENT>Map DetermineLoyalty output CustomerServiceResult to service output</COMMENT>
+<MAPCOPY FROM="/CustomerServiceResult;2;0" TO="/output;2;0">
+</MAPCOPY>
+</MAP>
+</SEQUENCE>
+<SEQUENCE EXIT-ON="FAILURE" FORM="CATCH">
+  <COMMENT>error handling</COMMENT>
+  <!-- nodes -->
+<INVOKE NAME="GetLastError" SERVICE="pub.wmic.flow:getLastError">
+  <COMMENT>Capture error</COMMENT>
+  <!-- nodes -->
+</INVOKE>
+<INVOKE NAME="LogError" SERVICE="pub.wmic.flow:logCustomMessage">
+  <COMMENT>Log error</COMMENT>
+  <!-- nodes -->
+</INVOKE>
+</SEQUENCE>
+</SEQUENCE>
+</FLOW>
